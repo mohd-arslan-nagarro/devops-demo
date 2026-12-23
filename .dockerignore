@@ -1,0 +1,9 @@
+node_modules
+coverage
+reports
+*.tgz
+.git
+jenkins
+docker-compose.yml
+Jenkinsfile
+README.md
