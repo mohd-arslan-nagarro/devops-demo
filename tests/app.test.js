@@ -20,6 +20,13 @@ describe('devops-demo API', () => {
     expect(res.body).toEqual({ status: 'UP' });
   });
 
+  test('GET /version returns version and environment', async () => {
+    const res = await request(app).get('/version');
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toHaveProperty('version');
+    expect(res.body).toHaveProperty('environment');
+  });
+
   test('unknown route returns 404', async () => {
     const res = await request(app).get('/does-not-exist');
     expect(res.statusCode).toBe(404);
