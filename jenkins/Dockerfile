@@ -10,4 +10,6 @@ RUN apt-get update && apt-get install -y ca-certificates curl gnupg \
       > /etc/apt/sources.list.d/docker.list \
  && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
  && apt-get install -y docker-ce-cli nodejs \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system http.lowSpeedLimit 1000 \
+ && git config --system http.lowSpeedTime 20   # abort stalled git transfers instead of hanging

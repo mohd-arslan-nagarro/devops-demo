@@ -17,7 +17,7 @@ pipeline {
 
   stages {
     stage('Install') {
-      steps { sh 'npm ci' }
+      steps { retry(3) { sh 'npm ci' } }
     }
 
     stage('Lint') {
@@ -35,10 +35,12 @@ pipeline {
 
     stage('SonarQube Analysis') {
       steps {
-        script {
-          def scanner = tool 'SonarScanner'
-          withSonarQubeEnv('sonar') {
-            sh "${scanner}/bin/sonar-scanner -Dsonar.projectVersion=${VERSION}"
+        retry(3) {
+          script {
+            def scanner = tool 'SonarScanner'
+            withSonarQubeEnv('sonar') {
+              sh "${scanner}/bin/sonar-scanner -Dsonar.projectVersion=${VERSION}"
+            }
           }
         }
       }
@@ -72,7 +74,8 @@ pipeline {
     stage('Deploy DEV') {
       steps {
         sh '''
-          docker build --network host --build-arg APP_VERSION=$VERSION -t $APP:$VERSION .
+          for i in 1 2 3; do docker build --network host --build-arg APP_VERSION=$VERSION -t $APP:$VERSION . && break; sleep 5; done
+          docker image inspect $APP:$VERSION > /dev/null
           docker rm -f $APP-dev || true
           docker run -d --name $APP-dev --restart unless-stopped -p 3001:3000 -e APP_ENV=dev $APP:$VERSION
           curl -f --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3001/health
