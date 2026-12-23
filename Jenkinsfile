@@ -12,7 +12,7 @@ pipeline {
   environment {
     APP     = 'devops-demo'
     VERSION = "1.0.${BUILD_NUMBER}"
-    NEXUS   = 'http://nexus:8081'
+    NEXUS   = 'http://localhost:8081'   // Jenkins runs on the host network
   }
 
   stages {
@@ -72,10 +72,10 @@ pipeline {
     stage('Deploy DEV') {
       steps {
         sh '''
-          docker build --build-arg APP_VERSION=$VERSION -t $APP:$VERSION .
+          docker build --network host --build-arg APP_VERSION=$VERSION -t $APP:$VERSION .
           docker rm -f $APP-dev || true
           docker run -d --name $APP-dev --restart unless-stopped -p 3001:3000 -e APP_ENV=dev $APP:$VERSION
-          curl -f --retry 10 --retry-delay 2 --retry-connrefused http://host.docker.internal:3001/health
+          curl -f --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3001/health
         '''
       }
     }
@@ -93,7 +93,7 @@ pipeline {
         sh '''
           docker rm -f $APP-prod || true
           docker run -d --name $APP-prod --restart unless-stopped -p 3002:3000 -e APP_ENV=prod $APP:$VERSION
-          curl -f --retry 10 --retry-delay 2 --retry-connrefused http://host.docker.internal:3002/health
+          curl -f --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3002/health
         '''
       }
     }

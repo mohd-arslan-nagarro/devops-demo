@@ -4,9 +4,10 @@ services:
     container_name: jenkins
     user: root
     restart: unless-stopped
-    ports: ["8080:8080"]
-    extra_hosts:
-      - "host.docker.internal:host-gateway"   # needed on Linux/WSL Docker Engine
+    # Host networking: Docker's bridge NAT dropped ~25% of outbound connections on this
+    # WSL setup, breaking plugin/npm downloads. Jenkins is served on host port 8080 and
+    # reaches SonarQube/Nexus via their published ports on localhost.
+    network_mode: host
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
@@ -28,6 +29,8 @@ services:
     restart: unless-stopped
     depends_on: [sonar-db]
     ports: ["9000:9000"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # webhook back to Jenkins on the host network
     environment:
       SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
       SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar

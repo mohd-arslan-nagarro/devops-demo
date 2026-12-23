@@ -97,9 +97,9 @@ One-time configuration:
 1. **Jenkins**: install suggested plugins and **SonarQube Scanner**.
    - *Manage Jenkins → Tools*: SonarQube Scanner, name `SonarScanner`, install automatically.
    - *Manage Jenkins → Credentials*: `sonar-token` (Secret text) and `nexus-creds` (username/password).
-   - *Manage Jenkins → System → SonarQube servers*: name `sonar`, URL `http://sonarqube:9000`, token `sonar-token`.
+   - *Manage Jenkins → System → SonarQube servers*: name `sonar`, URL `http://localhost:9000` (Jenkins uses host networking), token `sonar-token`.
    - New item → Pipeline → *Pipeline script from SCM* → Git → this repo → branch `*/main` → `Jenkinsfile`.
-2. **SonarQube**: generate a token; under *Administration → General Settings → Security*, turn off local webhook validation (or allow the Jenkins address); *Administration → Configuration → Webhooks*: `http://jenkins:8080/sonarqube-webhook/`; create the quality profile (http://localhost:9000/profiles) and quality gate (http://localhost:9000/quality_gates) and set them as default.
+2. **SonarQube**: generate a token; under *Administration → General Settings → Security*, turn off local webhook validation (or allow the Jenkins address); *Administration → Configuration → Webhooks*: `http://host.docker.internal:8080/sonarqube-webhook/`; create the quality profile (http://localhost:9000/profiles) and quality gate (http://localhost:9000/quality_gates) and set them as default.
 3. **Nexus**: create repository *raw (hosted)* named `app-artifacts`.
 
 App endpoints after a successful run: DEV http://localhost:3001, PROD http://localhost:3002 (`/health` on both).
