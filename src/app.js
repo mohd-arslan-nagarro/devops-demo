@@ -18,6 +18,10 @@ app.get('/health', (req, res) => {
   res.json({ status: 'UP' });
 });
 
+app.get('/version', (req, res) => {
+  res.json({ version: VERSION, environment: APP_ENV });
+});
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Not Found' });
 });
