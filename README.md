@@ -49,7 +49,7 @@ flowchart LR
 | D.1 / D.2 | Build tools, automatically building the artifact | `npm ci` stage + **Package Artifact** stage (versioned `.tgz`) + Docker image `devops-demo:1.0.N` |
 | E.1 / E.2 | Types of testing; testing in the pipeline | **Unit Test** stage (Jest unit/API tests, JUnit report, coverage); **smoke test** after each deploy |
 | F.1 | Code quality: linting, SAST | **Lint** (ESLint) + **SonarQube Analysis** (SAST rules, bugs, vulnerabilities, code smells) |
-| F.2 | SonarQube install & integration, quality gate & quality profile | SonarQube container, custom profile `devops-demo-way` (copy of *Sonar way*), custom gate `devops-demo-gate` (coverage < 60 % fails), **Quality Gate** stage aborts the pipeline |
+| F.2 | SonarQube install & integration, quality gate & quality profile | SonarQube container backed by PostgreSQL, custom profile `devops-demo-way` (copy of built-in *Sonar way core* for JS), custom gate `devops-demo-gate` (overall coverage < 60 % fails, plus new-code conditions), **Quality Gate** stage aborts the pipeline |
 | G.1 / G.2 | Artifacts & their lifecycle | Semantic version `1.0.<BUILD_NUMBER>`, archived + fingerprinted in Jenkins, build discarder keeps last 15 builds, same artifact/image promoted DEV → PROD |
 | G.3 | Storing artifacts in JFrog/Nexus/Azure Artifacts | **Publish to Nexus**: raw hosted repo `app-artifacts/devops-demo/<version>/` |
 | H.1 | Security in CI/CD | SCA (`npm audit`), SAST (SonarQube), quality gate, non-root app container, manual approval before PROD |
@@ -73,6 +73,8 @@ Environment management: the **same immutable image** (`devops-demo:1.0.N`) is pr
 ## Security notes
 
 - Secrets live only in the Jenkins credential store, never in Git.
+- Infra secrets (the SonarQube database password) come from a local `.env` file that's git-ignored; `.env.example` documents the variable name.
+- SonarQube's webhook SSRF validation is turned off only because everything runs on one local Docker network. In production you'd keep it on and allow only the CI server's address.
 - `sh '...'` uses **single quotes**, so the shell (not Groovy) expands `$NU`/`$NP`. The secret never appears in the command text and Jenkins masks it in the console.
 - The app image runs as the non-root `node` user and has a `HEALTHCHECK`.
 - `npm ci` installs exactly what's in the lockfile (reproducible, tamper-evident).
@@ -83,6 +85,7 @@ Environment management: the **same immutable image** (`devops-demo:1.0.N`) is pr
 Prereqs: Docker Engine + Compose, ~8 GB RAM free, `vm.max_map_count >= 262144` (for SonarQube).
 
 ```bash
+cp .env.example .env   # then set a strong SONAR_DB_PASSWORD
 docker compose up -d --build
 # Jenkins   http://localhost:8080   docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 # SonarQube http://localhost:9000   admin / admin (forces a change on first login)
@@ -96,7 +99,7 @@ One-time configuration:
    - *Manage Jenkins → Credentials*: `sonar-token` (Secret text) and `nexus-creds` (username/password).
    - *Manage Jenkins → System → SonarQube servers*: name `sonar`, URL `http://sonarqube:9000`, token `sonar-token`.
    - New item → Pipeline → *Pipeline script from SCM* → Git → this repo → branch `*/main` → `Jenkinsfile`.
-2. **SonarQube**: generate a token; *Administration → Configuration → Webhooks*: `http://jenkins:8080/sonarqube-webhook/`; create the quality profile and quality gate and attach them to project `devops-demo`.
+2. **SonarQube**: generate a token; under *Administration → General Settings → Security*, turn off local webhook validation (or allow the Jenkins address); *Administration → Configuration → Webhooks*: `http://jenkins:8080/sonarqube-webhook/`; create the quality profile (http://localhost:9000/profiles) and quality gate (http://localhost:9000/quality_gates) and set them as default.
 3. **Nexus**: create repository *raw (hosted)* named `app-artifacts`.
 
 App endpoints after a successful run: DEV http://localhost:3001, PROD http://localhost:3002 (`/health` on both).

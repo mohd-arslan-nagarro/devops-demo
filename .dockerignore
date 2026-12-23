@@ -7,3 +7,4 @@ jenkins
 docker-compose.yml
 Jenkinsfile
 README.md
+.env
